@@ -1,0 +1,5 @@
+pandas==2.0.3
+redis==5.0.1
+# Add other dependencies as needed, e.g., for specific strategy calculations
+pytest
+pytest-mock 

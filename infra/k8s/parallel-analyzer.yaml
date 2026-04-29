@@ -1,0 +1,194 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: alpha-desk
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parallel-dispatcher
+  namespace: alpha-desk
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: parallel-dispatcher
+  template:
+    metadata:
+      labels:
+        app: parallel-dispatcher
+    spec:
+      containers:
+      - name: dispatcher
+        image: ${DOCKER_REGISTRY}/alpha-desk/parallel-analyzer:latest
+        command:
+        - python3
+        - dispatcher.py
+        env:
+        - name: REDIS_URL
+          value: redis://redis:6379
+        - name: ANALYSIS_QUEUE
+          value: analysis_queue
+        - name: PRIORITY_QUEUE
+          value: priority_analysis_queue
+        - name: CONTRACTS_DIR
+          value: "/app/contracts"
+        - name: TASK_TIMEOUT
+          value: "300"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: slither-worker
+  namespace: alpha-desk
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: slither-worker
+  template:
+    metadata:
+      labels:
+        app: slither-worker
+    spec:
+      containers:
+      - name: slither-worker
+        image: ${DOCKER_REGISTRY}/alpha-desk/parallel-analyzer:latest
+        command:
+        - python3
+        - worker.py
+        - slither
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "500m"
+          limits:
+            memory: "4Gi"
+            cpu: "1000m"
+        env:
+        - name: REDIS_URL
+          value: redis://redis:6379
+        - name: SLITHER_QUEUE
+          value: slither_analysis_queue
+        - name: PRIORITY_SLITHER_QUEUE
+          value: priority_slither_analysis_queue
+        - name: ANALYZER_STREAM
+          value: audit-findings
+        - name: TASK_TIMEOUT
+          value: "300"
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: slither-worker-hpa
+  namespace: alpha-desk
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: slither-worker
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: External
+    external:
+      metric:
+        name: redis_list_length
+        selector:
+          matchLabels:
+            queue: slither_analysis_queue
+      target:
+        type: AverageValue
+        averageValue: "5"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mythril-worker
+  namespace: alpha-desk
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mythril-worker
+  template:
+    metadata:
+      labels:
+        app: mythril-worker
+    spec:
+      containers:
+      - name: mythril-worker
+        image: ${DOCKER_REGISTRY}/alpha-desk/parallel-analyzer:latest
+        command:
+        - python3
+        - worker.py
+        - mythril
+        resources:
+          requests:
+            memory: "4Gi"
+            cpu: "500m"
+          limits:
+            memory: "8Gi"
+            cpu: "2000m"
+        env:
+        - name: REDIS_URL
+          value: redis://redis:6379
+        - name: MYTHRIL_QUEUE
+          value: mythril_analysis_queue
+        - name: PRIORITY_MYTHRIL_QUEUE
+          value: priority_mythril_analysis_queue
+        - name: ANALYZER_STREAM
+          value: audit-findings
+        - name: TASK_TIMEOUT
+          value: "300"
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: mythril-worker-hpa
+  namespace: alpha-desk
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: mythril-worker
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+  - type: External
+    external:
+      metric:
+        name: redis_list_length
+        selector:
+          matchLabels:
+            queue: mythril_analysis_queue
+      target:
+        type: AverageValue
+        averageValue: "2"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parallel-aggregator
+  namespace: alpha-desk
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: parallel-aggregator
+  template:
+    metadata:
+      labels:
+        app: parallel-aggregator
+    spec:
+      containers:
+      - name: aggregator
+        image: ${DOCKER_REGISTRY}/alpha-desk/parallel-analyzer:latest
+        command:
+        - python3
+        - aggregator.py
+        env:
+        - name: REDIS_URL
+          value: redis://redis:6379
+        - name: ANALYZER_STREAM
+          value: audit-findings 

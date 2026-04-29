@@ -1,0 +1,5 @@
+pandas
+redis
+# Add other dependencies as needed, e.g., for specific strategy calculations
+pytest
+pytest-mock 

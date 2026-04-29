@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Node / TypeScript
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.next/
+out/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+.specstory/
+
+# OS junk
+.DS_Store
+Thumbs.db
+nul
+
+# Build artifacts
+results/
+*.log
+*.csv
+
+# Docker volumes / runtime
+data/
+volumes/
+
+# Claude / AI tooling local
+.claude/
+.codex
